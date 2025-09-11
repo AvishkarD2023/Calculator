@@ -5,28 +5,22 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 /**
  * Servlet implementation class Calculations
  */
 @WebServlet("/Calculations")
 public class Calculations extends HttpServlet {
 	private static final long serialVersionUID = 1L;
-	
-	private String[] jokes = {
-			"The past, present, and future walk into a bar. It was tense.",
-			"Why don't scientists trust atoms? Because they make up everything.",
-			"My wife asked me to stop singing Oasis songs in the house. I said maybe.",
-			"I'm reading a book on anti-gravity. It's impossible to put down.",
-			"A bear walks into a bar and says, Give me a whiskey and... cola.",
-			"The bartender asks, Why the long pause? The bear replies, I'm a bear.",
-			"I've got a great joke about construction, but I'm still working on it.",
-			"My boss told me to have a good day, so I went home.",
-			"I went to a seafood disco last night... and pulled a mussel.",
-			"Did you hear about the two guys who stole a calendar? They each got six months",
-	};
-       
+	   
   
     public Calculations() {
         super();
@@ -47,11 +41,47 @@ public class Calculations extends HttpServlet {
 		else if(btn.equals("3")) ans = a*b;
 		else if(btn.equals("4")) ans = a/b;
 		
-		int randomIdx = (int)(Math.random() * jokes.length);
-		String randomJokes = jokes[randomIdx];
+//		int randomIdx = (int)(Math.random() * jokes.length);
+//		String randomJokes = jokes[randomIdx];
+		
+		
+		String randomJokes = getRandomJokes();
+		
 		
 		response.sendRedirect("NewFile.jsp?ans="+ans+"&Jokes="+randomJokes);
 	}
+	private String getRandomJokes() {
+		String apiUrl = "https://official-joke-api.appspot.com/jokes/random";
+        try {
+            URL url = new URL(apiUrl);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+
+            BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+            StringBuilder responseContent = new StringBuilder();
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                responseContent.append(line);
+            }
+            reader.close();
+
+            // 🔹 Parse JSON using Gson
+            Gson gson = new Gson();
+            JsonObject jsonObject = gson.fromJson(responseContent.toString(), JsonObject.class);
+
+            String setup = jsonObject.get("setup").getAsString();
+            String punchline = jsonObject.get("punchline").getAsString();
+
+            return setup + " " + punchline;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "Couldn't fetch a joke at the moment.";
+        }
+	}
+
+
 	/**
 	 * @see HttpServlet#doPost(HttpServletRequest request, HttpServletResponse response)
 	 */
